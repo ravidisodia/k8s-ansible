@@ -1,0 +1,3 @@
+---
+# Nothing worker-specific yet, but structure required for future features
+worker_specific: true

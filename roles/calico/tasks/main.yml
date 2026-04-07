@@ -1,0 +1,14 @@
+---
+
+# Install Calico WITHOUT operator (safe for kubeadm)
+
+- name: Download Calico manifest
+  get_url:
+    url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+    dest: /tmp/calico.yaml
+    force: yes
+
+- name: Apply Calico manifest
+  command: kubectl apply -f /tmp/calico.yaml
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf

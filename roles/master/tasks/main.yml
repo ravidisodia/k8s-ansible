@@ -1,0 +1,57 @@
+---
+# Check if cluster is already initialized
+- name: Check if cluster already initialized
+  stat:
+    path: /etc/kubernetes/admin.conf
+  register: kubeadm_init_done
+
+# Run kubeadm init only once
+- name: Initialize Kubernetes cluster
+  command: >
+    kubeadm init
+    --kubernetes-version={{ k8s_version }}
+    --pod-network-cidr={{ pod_network_cidr }}
+    --service-cidr={{ service_cidr }}
+    --apiserver-advertise-address={{ ansible_default_ipv4.address }}
+  when: not kubeadm_init_done.stat.exists
+  register: kubeadm_output
+
+# Print kubeadm output (debug)
+- name: Show kubeadm init output
+  debug:
+    var: kubeadm_output.stdout_lines
+  when: kubeadm_output is defined
+
+# Create ~/.kube directory
+- name: Create .kube directory
+  file:
+    path: "{{ ansible_env.HOME }}/.kube"
+    state: directory
+    mode: '0755'
+
+# Copy kubeconfig to root user
+- name: Copy admin.conf to kubeconfig
+  copy:
+    src: /etc/kubernetes/admin.conf
+    dest: "{{ ansible_env.HOME }}/.kube/config"
+    remote_src: yes
+    mode: '0600'
+
+# Fetch kubeconfig to Ansible controller
+- name: Fetch kubeconfig for controller
+  fetch:
+    src: /etc/kubernetes/admin.conf
+    dest: "~/.kube/config"
+    flat: yes
+
+# Generate join command for workers
+- name: Generate worker join command
+  command: kubeadm token create --print-join-command
+  register: join_command_raw
+  changed_when: false
+
+# Store join command globally
+- name: Store join command globally
+  add_host:
+    name: join_holder
+    join_command: "{{ join_command_raw.stdout }}"

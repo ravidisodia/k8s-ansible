@@ -1,0 +1,48 @@
+---
+# Global versions
+k8s_version: "v1.33.10"
+pod_network_cidr: "192.168.0.0/16"
+service_cidr: "10.96.0.0/12"
+
+# Kubernetes APT repo major version
+k8s_repo_major: "1.33"
+
+# Containerd version (empty = latest)
+containerd_version: ""
+
+# Calico version
+calico_version: "v3.27.4"
+
+# Optional features (default OFF)
+enable_dpdk: false
+enable_gpu: false
+disable_numa: false
+isolcpu: ""
+
+# Docker Hub credentials saved in vault
+dockerhub_username: "ravidisodia"
+dockerhub_password: "dckr_pat_nEw7pCuUG7mf7Tw7Eti7wn-oAoc"
+
+# ------------ Global Registry Settings -------------
+
+# registry_host: "registry.ieap.com"
+# registry_ip: "10.139.2.80"
+# registry_cert_port: "32000"
+
+# registry_username: "admin"
+# registry_password: "Harbor12345"
+
+# # Harbor proxy project names
+# proxy_dockerhub: "dockerhub"
+# proxy_quay: "quay"
+
+# # registry uses self-signed TLS
+# registry_tls_self_signed: true
+
+#----------------------------------- #
+
+
+# # Import vault values
+# !vault |-
+#   {{ lookup('file', 'inventory/group_vars/vault.yml') }}
+

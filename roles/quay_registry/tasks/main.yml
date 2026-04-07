@@ -1,0 +1,21 @@
+---
+- name: Create registry directory for Quay
+  file:
+    path: "/etc/containerd/certs.d/{{ quay_server }}"
+    state: directory
+    mode: "0755"
+
+- name: Configure Quay as trusted registry for containerd
+  copy:
+    dest: "/etc/containerd/certs.d/{{ quay_server }}/hosts.toml"
+    mode: "0600"
+    content: |
+      server = "https://{{ quay_server }}"
+
+      [host."https://{{ quay_server }}"]
+        capabilities = ["pull", "resolve"]
+
+- name: Restart containerd
+  systemd:
+    name: containerd
+    state: restarted

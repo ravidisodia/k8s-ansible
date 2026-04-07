@@ -1,0 +1,45 @@
+---
+- name: Ensure containerd config exists
+  stat:
+    path: /etc/containerd/config.toml
+  register: containerd_config
+
+- name: Generate default containerd config if missing
+  command: containerd config default
+  register: containerd_default
+  when: not containerd_config.stat.exists
+
+- name: Write containerd config
+  copy:
+    dest: /etc/containerd/config.toml
+    content: "{{ containerd_default.stdout }}"
+    mode: "0644"
+  when: not containerd_config.stat.exists
+
+# 🔥 Correct Docker Hub auth (BOTH endpoints)
+- name: Configure Docker Hub auth in containerd
+  blockinfile:
+    path: /etc/containerd/config.toml
+    marker: "# {mark} ANSIBLE DOCKERHUB AUTH"
+    block: |
+      [plugins."io.containerd.grpc.v1.cri".registry.configs."docker.io".auth]
+        username = "{{ dockerhub_username }}"
+        password = "{{ dockerhub_password }}"
+
+      [plugins."io.containerd.grpc.v1.cri".registry.configs."registry-1.docker.io".auth]
+        username = "{{ dockerhub_username }}"
+        password = "{{ dockerhub_password }}"
+
+# 🔥 Optional but recommended (mirror)
+- name: Configure Docker Hub mirror
+  blockinfile:
+    path: /etc/containerd/config.toml
+    marker: "# {mark} ANSIBLE DOCKERHUB MIRROR"
+    block: |
+      [plugins."io.containerd.grpc.v1.cri".registry.mirrors."docker.io"]
+        endpoint = ["https://mirror.gcr.io"]
+
+- name: Restart containerd
+  systemd:
+    name: containerd
+    state: restarted

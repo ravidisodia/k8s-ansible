@@ -1,0 +1,11 @@
+---
+# Check if node already joined
+- name: Check if kubelet already has config
+  stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubelet_joined
+
+# Run kubeadm join only once
+- name: Join worker node to cluster
+  command: "{{ hostvars['join_holder'].join_command }} --ignore-preflight-errors=all"
+  when: not kubelet_joined.stat.exists

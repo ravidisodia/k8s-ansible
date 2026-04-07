@@ -1,0 +1,37 @@
+
+---
+###############################################
+# Phase 1: Common Setup (runs on all nodes)
+###############################################
+- name: Common setup on all nodes
+  hosts: k8s_cluster
+  become: yes
+  tags: [common]
+  roles:
+    - common
+    - containerd
+    - dockerhub_login
+    - kubernetes
+
+
+###############################################
+# Phase 2: Initialize the first control plane
+###############################################
+- name: Initialize control plane
+  hosts: master[0]
+  become: yes
+  tags: [master]
+  roles:
+    - master
+    - calico
+
+
+###############################################
+# Phase 3: Join all worker nodes
+###############################################
+- name: Join worker nodes
+  hosts: worker
+  become: yes
+  tags: [worker]
+  roles:
+    - worker

@@ -1,0 +1,69 @@
+---
+- name: Ensure containerd config directory exists
+  file:
+    path: /etc/containerd
+    state: directory
+    mode: '0755'
+
+- name: Install containerd
+  apt:
+    name: "containerd{{ '=' + containerd_version if (containerd_version | default('')) | length > 0 else '' }}"
+    state: present
+    update_cache: yes
+
+- name: Install containerd systemd unit
+  copy:
+    dest: "{{ item }}"
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=containerd container runtime
+      Documentation=https://containerd.io
+      After=network.target local-fs.target
+
+      [Service]
+      ExecStart=/usr/bin/containerd
+      Delegate=yes
+      KillMode=process
+      Restart=always
+      LimitNOFILE=1048576
+      LimitNPROC=infinity
+      LimitCORE=infinity
+
+      [Install]
+      WantedBy=multi-user.target
+  loop:
+    - /etc/systemd/system/containerd.service
+    - /lib/systemd/system/containerd.service
+    - /usr/lib/systemd/system/containerd.service
+
+- name: Reload systemd units
+  systemd:
+    daemon_reload: yes
+
+- name: Start containerd
+  systemd:
+    name: containerd
+    enabled: yes
+    state: started
+
+- name: Generate default containerd config
+  command: containerd config default
+  register: containerd_config
+
+- name: Write containerd config.toml
+  copy:
+    dest: /etc/containerd/config.toml
+    mode: '0644'
+    content: "{{ containerd_config.stdout }}"
+
+- name: Enable SystemdCgroup
+  replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+
+- name: Restart containerd after config changes
+  systemd:
+    name: containerd
+    state: restarted
