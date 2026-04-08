@@ -21,7 +21,7 @@ isolcpu: ""
 
 # Docker Hub credentials saved in vault
 dockerhub_username: "ravidisodia"
-dockerhub_password: "REPLACE_ME"
+dockerhub_password: "REPLACE_ME with real token"
 
 # ------------ Global Registry Settings -------------
 
